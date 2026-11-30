@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Arch ${{ matrix.arch }} / cuda ${{ matrix.cuda_version }} / nccl ${{ matrix.nccl_version }}
+    name: Arch ${{ matrix.arch }} / cuda ${{ matrix.cuda_version }} / nccl ${{ matrix.nccl_version }} / ${{ matrix.distribution }}
     permissions:
       contents: read
     runs-on: ${{ matrix.runner }}
@@ -17,9 +17,15 @@ jobs:
       fail-fast: false
       matrix:
         arch: ['amd64', 'arm64']
-        cuda_version: ['13.0.2']
-        nccl_version: ['2.30.7-1', '2.31.2-1']
-        distribution: [ 'ubuntu24.04' ]
+        nccl_version: ['2.30.7-1', '2.31.2-1', '2.32.6-1']
+        distribution: [ 'ubuntu24.04', 'ubuntu26.04' ]
+        exclude:
+          - distribution: 'ubuntu24.04'
+            nccl_version: '2.32.6-1'
+          - distribution: 'ubuntu26.04'
+            nccl_version: '2.30.7-1'
+          - distribution: 'ubuntu26.04'
+            nccl_version: '2.31.2-1'
 
         include:
           - arch: 'amd64'
@@ -31,8 +37,14 @@ jobs:
             runner: 'ubuntu-24.04-arm'
             lib_arch: 'aarch64'
 
-          - cuda_version: '13.0.2'
+          - distribution: 'ubuntu24.04'
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.0.3-ubuntu24.04-20261126152912
+            cuda_version: '13.0.3'
             nccl_cuda_version: '13.0'
+          - distribution: 'ubuntu26.04'
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261126152912
+            cuda_version: '13.5.0'
+            nccl_cuda_version: '13.5'
 
           - nccl_repo_owner: 'NVIDIA'
           - nccl_version_major: '2'
@@ -56,7 +68,7 @@ jobs:
           load: true
           build-args: |
             ARCH=${{ matrix.arch }}
-            CUDA_VERSION=${{ matrix.cuda_version }}
+            BASE_IMAGE=${{ matrix.base_image }}
             LIB_ARCH=${{ matrix.lib_arch }}
             NCCL_REPO_OWNER=${{ matrix.nccl_repo_owner }}
             NCCL_VERSION=${{ matrix.nccl_version }}
@@ -89,17 +101,27 @@ jobs:
   release:
     name: Release NCCL Inspector ${{ matrix.nccl_version }} / cuda ${{ matrix.cuda_version }}/ ${{ matrix.distribution }}
     needs: [build]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
 
     strategy:
       fail-fast: false
       matrix:
-        cuda_version: [ '13.0' ]
-        nccl_version: [ '2.30.7-1', '2.31.2-1' ]
+        nccl_version: [ '2.30.7-1', '2.31.2-1', '2.32.6-1' ]
+        distribution: [ 'ubuntu24.04', 'ubuntu26.04' ]
+        exclude:
+          - distribution: 'ubuntu24.04'
+            nccl_version: '2.32.6-1'
+          - distribution: 'ubuntu26.04'
+            nccl_version: '2.30.7-1'
+          - distribution: 'ubuntu26.04'
+            nccl_version: '2.31.2-1'
         include:
           - distribution: 'ubuntu24.04'
+            cuda_version: '13.0'
+          - distribution: 'ubuntu26.04'
+            cuda_version: '13.5'
           - nccl_repo_owner: 'NVIDIA'
           - nccl_version_release: '1'
           - nccl_path_to_inspector: 'plugins/profiler/inspector'
