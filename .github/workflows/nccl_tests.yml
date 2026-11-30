@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build for ${{ matrix.platform }}
+    name: Build NCCL tests ${{ matrix.nccl_tests_version }} / ${{ matrix.distribution }} / ${{ matrix.platform }}
     permissions:
       contents: write  # for softprops/action-gh-release to create GitHub release
     runs-on: ${{ matrix.runner }}
@@ -19,22 +19,28 @@ jobs:
         platform:
           - linux/amd64
           - linux/arm64
-        build:
-          - cuda_version: 13.0.3
-            build_args: []
-        nccl_tests_version:
-          - 2.20.0
         distribution:
           - ubuntu24.04
+          - ubuntu26.04
         include:
+          - distribution: ubuntu24.04
+            base_image: cr.nebius.cloud/ml-containers/training:13.0.3-ubuntu24.04-20261127105648
+            cuda_version: 13.0.3
+            nccl_tests_version: 2.20.0
+            openmpi_version: 4.1.9a1
+          - distribution: ubuntu26.04
+            base_image: cr.nebius.cloud/ml-containers/training:13.5.0-ubuntu26.04-20261127105648
+            cuda_version: 13.5.0
+            nccl_tests_version: 2.22.0
+            openmpi_version: 5.0.11rc1.2611010811
           - platform: linux/amd64
             runner: ubuntu-24.04
             arch: x86_64
-            ld_library_path: /usr/mpi/gcc/openmpi-${OPENMPI_VERSION}/lib:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/targets/x86_64-linux/lib
+            ld_library_path: /lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/targets/x86_64-linux/lib
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
             arch: aarch64
-            ld_library_path: /usr/mpi/gcc/openmpi-${OPENMPI_VERSION}/lib:/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:/usr/local/nvidia/lib:/usr/local/cuda/targets/sbsa-linux/lib/:/usr/mpi/gcc/openmpi-${OPENMPI_VERSION}/lib
+            ld_library_path: /lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:/usr/local/nvidia/lib:/usr/local/cuda/targets/sbsa-linux/lib/
 
     steps:
       - name: Checkout repository
@@ -46,24 +52,24 @@ jobs:
       - name: Build docker images
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          file: nccl-tests//Dockerfile
+          file: nccl-tests/Dockerfile
           push: false
-          tags: nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.build.cuda_version }}_${{ matrix.distribution }}
+          tags: nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.cuda_version }}_${{ matrix.distribution }}
           platforms: ${{ matrix.platform }}
           load: true
           build-args: |
-            ${{ matrix.build.build_args }}
-            LD_LIBRARY_PATH=${{ matrix.ld_library_path }}
+            BASE_IMAGE=${{ matrix.base_image }}
+            OPENMPI_VERSION=${{ matrix.openmpi_version }}
+            LD_LIBRARY_PATH=/usr/mpi/gcc/openmpi-${{ matrix.openmpi_version }}/lib:${{ matrix.ld_library_path }}
             NCCL_TESTS_VERSION=${{ matrix.nccl_tests_version }}
-            CUDA_VERSION=${{ matrix.build.cuda_version }}
 
       - name: Create nccl_tests_build_output directory
         run: mkdir -p nccl_tests_build_output
 
       - name: Run Docker container and copy files
         run: |
-          echo "Creating container for image: nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.build.cuda_version }}_${{ matrix.distribution }}"
-          container_id=$(docker create nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.build.cuda_version }}_${{ matrix.distribution }})
+          echo "Creating container for image: nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.cuda_version }}_${{ matrix.distribution }}"
+          container_id=$(docker create nccl_tests_builder:${{ matrix.nccl_tests_version }}_cuda${{ matrix.cuda_version }}_${{ matrix.distribution }})
           
           docker start $container_id
           
@@ -79,7 +85,7 @@ jobs:
       - name: Upload NCCL tests tarball as artifact
         uses: actions/upload-artifact@v7
         with:
-          name: nccltests-${{ matrix.distribution }}-nccl_${{ matrix.nccl_tests_version }}-cuda_${{ matrix.build.cuda_version }}-${{ env.PLATFORM_SAFE }}
+          name: nccltests-${{ matrix.distribution }}-nccl_${{ matrix.nccl_tests_version }}-cuda_${{ matrix.cuda_version }}-${{ env.PLATFORM_SAFE }}
           path: nccl_tests_build_output/nccl-tests-perf-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
           retention-days: 7
@@ -87,19 +93,20 @@ jobs:
   release:
     name: Release NCCL tests ${{ matrix.nccl_tests_version }} / cuda ${{ matrix.cuda_version }} / ${{ matrix.distribution }}
     needs: [ build ]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
 
     strategy:
       fail-fast: false
       matrix:
-        nccl_tests_version:
-          - 2.20.0
-        cuda_version:
-          - "13.0.3"
-        distribution:
-          - ubuntu24.04
+        include:
+          - distribution: ubuntu24.04
+            nccl_tests_version: 2.20.0
+            cuda_version: 13.0.3
+          - distribution: ubuntu26.04
+            nccl_tests_version: 2.22.0
+            cuda_version: 13.5.0
 
     concurrency:
       group: release-nccltests-${{ matrix.nccl_tests_version }}-cuda-${{ matrix.cuda_version }}-${{ matrix.distribution }}
