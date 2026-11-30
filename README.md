@@ -22,7 +22,9 @@ does not rewrite source metadata. The Nebius source archive records its Debian
 version, such as `<major>.<minor>.<micro>-nebius-<N>`, directly.
 
 The Pyxis workflow builds the SPANK plugin against every supported Slurm
-development package. Add each Nebius Slurm release to the Pyxis matrix as well,
+development package. Ubuntu 24.04 builds cover all listed Slurm versions;
+Ubuntu 26.04 builds cover only `26.05.6-nebius-1`. Both build for amd64 and arm64.
+Add each Nebius Slurm release to the Pyxis matrix as well,
 using its exact Debian version. Other ancillary
 packages built in this repository do not compile or link against Slurm.
 Run the Slurm package workflow and wait for those packages to reach the public
