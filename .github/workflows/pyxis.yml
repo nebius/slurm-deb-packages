@@ -27,10 +27,20 @@ jobs:
           - version: 0.24.0
         distribution:
           - ubuntu24.04
+          - ubuntu26.04
         platform:
           - linux/amd64
           - linux/arm64
+        exclude:
+          - slurm:
+              version: 25.11.8
+              apt_version: 25.11.8-1
+            distribution: ubuntu26.04
         include:
+          - distribution: ubuntu24.04
+            base_image: cr.nebius.cloud/ml-containers/neubuntu:noble-20261127151004
+          - distribution: ubuntu26.04
+            base_image: cr.nebius.cloud/ml-containers/neubuntu:resolute-20261127151004
           - platform: linux/amd64
             runner: ubuntu-24.04
           - platform: linux/arm64
@@ -52,6 +62,7 @@ jobs:
           platforms: ${{ matrix.platform }}
           load: true
           build-args: |
+            BASE_IMAGE=${{ matrix.base_image }}
             SLURM_VERSION=${{ matrix.slurm.version }}
             SLURM_APT_VERSION=${{ matrix.slurm.apt_version }}
             ENROOT_VERSION=${{ matrix.enroot.version }}
@@ -86,7 +97,7 @@ jobs:
   release:
     name: Release pyxis ${{ matrix.pyxis.version }} / slurm ${{ matrix.slurm.version }} / enroot ${{ matrix.enroot.version }} / ${{ matrix.distribution }}
     needs: [build]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
 
@@ -104,6 +115,12 @@ jobs:
           - version: 0.24.0
         distribution:
           - ubuntu24.04
+          - ubuntu26.04
+        exclude:
+          - slurm:
+              version: 25.11.8
+              apt_version: 25.11.8-1
+            distribution: ubuntu26.04
 
     concurrency:
       group: release-pyxis-${{ matrix.pyxis.version }}-slurm-${{ matrix.slurm.version }}-enroot-${{ matrix.enroot.version }}-${{ matrix.distribution }}
