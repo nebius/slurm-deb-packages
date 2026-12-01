@@ -7,19 +7,8 @@ permissions:
   contents: read
 
 jobs:
-  release_tag:
-    name: Generate release tag suffix
-    runs-on: ubuntu-24.04
-    outputs:
-      suffix: ${{ steps.release_tag_suffix.outputs.suffix }}
-    steps:
-      - name: Generate UTC release tag suffix
-        id: release_tag_suffix
-        run: printf 'suffix=%s\n' "$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
-
   build:
-    name: Build for ${{ matrix.platform }}
-    needs: release_tag
+    name: Build CUDA samples ${{ matrix.cuda_samples_tag }} / ${{ matrix.distribution }} / ${{ matrix.platform }}
     permissions:
       contents: write  # for softprops/action-gh-release to create GitHub release
     runs-on: ${{ matrix.runner }}
@@ -30,13 +19,18 @@ jobs:
         platform:
           - linux/amd64
           - linux/arm64
-        build:
-          - cuda_version: 13.0.3
-            cuda_samples_tag: v13.0
-            build_args: []
         distribution:
           - ubuntu24.04
+          - ubuntu26.04
         include:
+          - distribution: ubuntu24.04
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.0.3-ubuntu24.04-20261126152912
+            cuda_version: 13.0.3
+            cuda_samples_tag: v13.0
+          - distribution: ubuntu26.04
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261126152912
+            cuda_version: 13.5.0
+            cuda_samples_tag: v13.0
           - platform: linux/amd64
             runner: ubuntu-24.04
             arch: x86_64
@@ -57,22 +51,21 @@ jobs:
         with:
           file: cuda-samples/Dockerfile
           push: false
-          tags: cuda_samples_builder:${{ matrix.build.cuda_version }}_${{ matrix.distribution }}
+          tags: cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }}
           platforms: ${{ matrix.platform }}
           load: true
           build-args: |
-            ${{ matrix.build.build_args }}
+            BASE_IMAGE=${{ matrix.base_image }}
             ARCH=${{ matrix.arch }}
-            CUDA_VERSION=${{ matrix.build.cuda_version }}
-            CUDA_SAMPLES_TAG=${{ matrix.build.cuda_samples_tag }}
+            CUDA_SAMPLES_TAG=${{ matrix.cuda_samples_tag }}
 
       - name: Create cuda_samples_build_output directory
         run: mkdir -p cuda_samples_build_output
 
       - name: Run Docker container and copy files
         run: |
-          echo "Creating container for image: cuda_samples_builder:${{ matrix.build.cuda_version }}_${{ matrix.distribution }}"
-          container_id=$(docker create cuda_samples_builder:${{ matrix.build.cuda_version }}_${{ matrix.distribution }})
+          echo "Creating container for image: cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }}"
+          container_id=$(docker create cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }})
           
           docker start $container_id
           
@@ -89,8 +82,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: cuda_samples_${{ matrix.build.cuda_version }}_${{ matrix.distribution }}_${{ needs.release_tag.outputs.suffix }}
-          name: Cuda samples for cuda ${{ matrix.build.cuda_version }} and ${{ matrix.distribution }}
+          overwrite_files: false
+          tag_name: cuda_samples_${{ matrix.cuda_version }}_${{ matrix.distribution }}
+          name: Cuda samples for cuda ${{ matrix.cuda_version }} and ${{ matrix.distribution }}
           draft: false
           prerelease: false
           files: |

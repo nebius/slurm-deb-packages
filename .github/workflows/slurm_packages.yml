@@ -137,6 +137,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          overwrite_files: false
           tag_name: slurm-packages-${{ matrix.distribution }}-${{ matrix.source.name }}
           name: Slurm packages ${{ matrix.source.name }} for ${{ matrix.distribution }}
           body: |
