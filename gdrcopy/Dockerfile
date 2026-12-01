@@ -1,5 +1,4 @@
-ARG CUDA_VERSION
-ARG BASE_IMAGE=cr.eu-north1.nebius.cloud/ml-containers/cuda:${CUDA_VERSION}-ubuntu24.04-20260908082350
+ARG BASE_IMAGE
 
 FROM $BASE_IMAGE
 

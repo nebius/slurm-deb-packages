@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build for ${{ matrix.platform }} / cuda ${{ matrix.cuda_version }}
+    name: Build for ${{ matrix.platform }} / cuda ${{ matrix.cuda_version }} / ${{ matrix.distribution }}
     permissions:
       contents: write  # for softprops/action-gh-release to create GitHub release
     runs-on: ${{ matrix.runner }}
@@ -18,14 +18,19 @@ jobs:
       matrix:
         dgrcopy:
           - version: 2.5.1
-        cuda_version:
-          - 13.0.3
         distribution:
           - ubuntu24.04
+          - ubuntu26.04
         platform:
           - linux/amd64
           - linux/arm64
         include:
+          - distribution: ubuntu24.04
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.0.3-ubuntu24.04-20261126152912
+            cuda_version: 13.0.3
+          - distribution: ubuntu26.04
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261126152912
+            cuda_version: 13.5.0
           - platform: linux/amd64
             runner: ubuntu-24.04
           - platform: linux/arm64
@@ -48,7 +53,7 @@ jobs:
           load: true
           build-args: |
             DGRCOPY_VERSION=${{ matrix.dgrcopy.version }}
-            CUDA_VERSION=${{ matrix.cuda_version }}
+            BASE_IMAGE=${{ matrix.base_image }}
 
       - name: Create gdrcopy_build_output directory
         run: mkdir -p gdrcopy_build_output
