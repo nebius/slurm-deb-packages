@@ -66,6 +66,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          overwrite_files: false
           tag_name: gdrcopy-${{ matrix.dgrcopy.version }}_cuda${{ matrix.cuda_version }}_${{ matrix.distribution }}
           name: GDRCopy packages ${{ matrix.dgrcopy.version }} for CUDA ${{ matrix.cuda_version }} and ${{ matrix.distribution }}
           body: "GDRCopy packages for CUDA ${{ matrix.cuda_version }} without gdrdrv-dkms requirements"
