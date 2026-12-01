@@ -1,5 +1,4 @@
-ARG CUDA_VERSION
-ARG BASE_IMAGE=cr.eu-north1.nebius.cloud/ml-containers/cuda:${CUDA_VERSION}-ubuntu24.04-20260908082350
+ARG BASE_IMAGE
 
 FROM $BASE_IMAGE
 
@@ -22,8 +21,10 @@ RUN apt-get update && \
 # Download gdrcopy sources
 RUN git clone --branch v${DGRCOPY_VERSION} --depth 1 https://github.com/NVIDIA/gdrcopy
 
+# Quilt source packages require a Debian revision, including patch releases.
 # Build deb packages
 RUN cd gdrcopy/packages && \
+    sed -i 's/FULL_VERSION="${VERSION}"/FULL_VERSION="${VERSION}-${DEBIAN_VERSION}"/' build-deb-packages.sh && \
     sed -i 's/gdrdrv-dkms (= @FULL_VERSION@), //g' debian-meta/control && \
     CUDA=/usr/local/cuda ./build-deb-packages.sh && \
     mkdir debs && \
