@@ -21,8 +21,10 @@ RUN apt-get update && \
 # Download gdrcopy sources
 RUN git clone --branch v${DGRCOPY_VERSION} --depth 1 https://github.com/NVIDIA/gdrcopy
 
+# Quilt source packages require a Debian revision, including patch releases.
 # Build deb packages
 RUN cd gdrcopy/packages && \
+    sed -i 's/FULL_VERSION="${VERSION}"/FULL_VERSION="${VERSION}-${DEBIAN_VERSION}"/' build-deb-packages.sh && \
     sed -i 's/gdrdrv-dkms (= @FULL_VERSION@), //g' debian-meta/control && \
     CUDA=/usr/local/cuda ./build-deb-packages.sh && \
     mkdir debs && \
