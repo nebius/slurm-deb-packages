@@ -1,5 +1,6 @@
-ARG CUDA_VERSION
-FROM cr.eu-north1.nebius.cloud/ml-containers/cuda:${CUDA_VERSION}-ubuntu24.04-20260227111638 AS builder
+ARG BASE_IMAGE
+
+FROM $BASE_IMAGE AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -43,6 +44,6 @@ RUN mkdir out && \
     nfpm package -p deb -t out && \
     ls -lah ./out/*.deb
 
-FROM cr.eu-north1.nebius.cloud/soperator/busybox
+FROM cr.nebius.cloud/soperator-proxy-docker-io/library/busybox@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
 COPY --from=builder /usr/src/nccl-inspector/out /artifacts
 CMD ["true"]
