@@ -30,6 +30,7 @@ jobs:
           - distribution: ubuntu26.04
             base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261126152912
             cuda_version: 13.5.0
+            # TODO: use v13.5 (need to think about new tests)
             cuda_samples_tag: v13.0
           - platform: linux/amd64
             runner: ubuntu-24.04
