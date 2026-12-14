@@ -11,9 +11,12 @@ RUN apt-get update && apt-get install -y \
 
 RUN git clone --depth 1 --branch ${CUDA_SAMPLES_TAG} https://github.com/NVIDIA/cuda-samples.git /tmp/cuda-samples
 
-ENV TESTS="cpp/1_Utilities/deviceQuery cpp/0_Introduction/simpleMultiGPU cpp/0_Introduction/vectorAdd cpp/0_Introduction/simpleP2P"
+ENV TESTS="cpp/1_Utilities/deviceQuery cpp/0_Introduction/simpleMultiGPU cpp/0_Introduction/vectorAdd"
 
 RUN set -eu; \
+    if [ "$ARCH" = "x86_64" ]; then \
+        TESTS="$TESTS cpp/0_Introduction/simpleP2P"; \
+    fi; \
     mkdir -p /tmp/cuda-samples/build && cd /tmp/cuda-samples/build && mkdir -p /usr/src/cuda-samples && \
     cmake -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc .. && \
     for SRC in $TESTS; do \
@@ -27,7 +30,7 @@ RUN set -eu; \
 ################################################################
 # /usr/src/cuda-samples/deviceQuery
 # /usr/src/cuda-samples/simpleMultiGPU
-# /usr/src/cuda-samples/simpleP2P
+# /usr/src/cuda-samples/simpleP2P (amd64 only)
 # /usr/src/cuda-samples/vectorAdd
 ################################################################
 
