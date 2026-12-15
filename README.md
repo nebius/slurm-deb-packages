@@ -4,15 +4,15 @@ This repository automates the process of building Debian packages for [Slurm](ht
 
 Slurm is built using default options, with support for some additional libraries, such as [OpenPMIx (v5)](https://github.com/openpmix/openpmix).
 
-The `Build slurm packages` workflow builds the maintained upstream Slurm release
-and the current Nebius Slurm release from one build matrix. The exact versions
-are listed in the matrices of
+The `Build slurm packages` workflow builds only the Nebius Slurm release
+`26.05.6-nebius-1`. The build and release matrices are listed in
 [`slurm_packages.yml`](.github/workflows/slurm_packages.yml). The Nebius source
 comes from the [Nebius Slurm fork](https://github.com/nebius/slurm) and uses an
 immutable release of the form `slurm-<major>-<minor>-<micro>-nebius-<N>`.
 
-Ubuntu 24.04 packages are built for both sources. Ubuntu 26.04 packages are built
-only for `26.05.6-nebius-1`, using
+Ubuntu 24.04 packages use
+`cr.nebius.cloud/ml-containers/training:13.4.3-ubuntu24.04-20261215091510`.
+Ubuntu 26.04 packages use
 `cr.nebius.cloud/ml-containers/training:13.5.0-ubuntu26.04-20261127105648`.
 Both distributions are built for amd64 and arm64.
 
