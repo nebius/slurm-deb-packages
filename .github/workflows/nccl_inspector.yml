@@ -17,15 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: ['amd64', 'arm64']
-        nccl_version: ['2.30.7-1', '2.31.2-1', '2.32.6-1']
         distribution: [ 'ubuntu24.04', 'ubuntu26.04' ]
-        exclude:
-          - distribution: 'ubuntu24.04'
-            nccl_version: '2.32.6-1'
-          - distribution: 'ubuntu26.04'
-            nccl_version: '2.30.7-1'
-          - distribution: 'ubuntu26.04'
-            nccl_version: '2.31.2-1'
 
         include:
           - arch: 'amd64'
@@ -38,16 +30,17 @@ jobs:
             lib_arch: 'aarch64'
 
           - distribution: 'ubuntu24.04'
-            base_image: cr.nebius.cloud/ml-containers/cuda:13.0.3-ubuntu24.04-20261126152912
-            cuda_version: '13.0.3'
-            nccl_cuda_version: '13.0'
+            nccl_version: '2.32.3-1'
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.4.3-ubuntu24.04-20261211140730
+            cuda_version: '13.4.3'
+            nccl_cuda_version: '13.4'
           - distribution: 'ubuntu26.04'
-            base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261126152912
+            nccl_version: '2.32.6-1'
+            base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261211140730
             cuda_version: '13.5.0'
             nccl_cuda_version: '13.5'
 
           - nccl_repo_owner: 'NVIDIA'
-          - nccl_version_major: '2'
           - nccl_version_release: '1'
           - nccl_path_to_inspector: 'plugins/profiler/inspector'
 
@@ -72,7 +65,6 @@ jobs:
             LIB_ARCH=${{ matrix.lib_arch }}
             NCCL_REPO_OWNER=${{ matrix.nccl_repo_owner }}
             NCCL_VERSION=${{ matrix.nccl_version }}
-            NCCL_VERSION_MAJOR=${{ matrix.nccl_version_major }}
             NCCL_VERSION_RELEASE=${{ matrix.nccl_version_release }}
             NCCL_CUDA_VERSION=${{ matrix.nccl_cuda_version }}
             NCCL_PATH_TO_INSPECTOR=${{ matrix.nccl_path_to_inspector }}
@@ -108,19 +100,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nccl_version: [ '2.30.7-1', '2.31.2-1', '2.32.6-1' ]
         distribution: [ 'ubuntu24.04', 'ubuntu26.04' ]
-        exclude:
-          - distribution: 'ubuntu24.04'
-            nccl_version: '2.32.6-1'
-          - distribution: 'ubuntu26.04'
-            nccl_version: '2.30.7-1'
-          - distribution: 'ubuntu26.04'
-            nccl_version: '2.31.2-1'
         include:
           - distribution: 'ubuntu24.04'
-            cuda_version: '13.0'
+            nccl_version: '2.32.3-1'
+            cuda_version: '13.4'
           - distribution: 'ubuntu26.04'
+            nccl_version: '2.32.6-1'
             cuda_version: '13.5'
           - nccl_repo_owner: 'NVIDIA'
           - nccl_version_release: '1'
