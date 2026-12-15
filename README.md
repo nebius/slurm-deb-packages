@@ -4,22 +4,32 @@ This repository automates the process of building Debian packages for [Slurm](ht
 
 Slurm is built using default options, with support for some additional libraries, such as [OpenPMIx (v5)](https://github.com/openpmix/openpmix).
 
-The `Build slurm packages` workflow builds the maintained upstream Slurm release
-and the current Nebius Slurm release from one build matrix. The exact versions
-are listed in the matrices of
+The `Build slurm packages` workflow builds only the Nebius Slurm release
+`26.05.6-nebius-1`. The build and release matrices are listed in
 [`slurm_packages.yml`](.github/workflows/slurm_packages.yml). The Nebius source
 comes from the [Nebius Slurm fork](https://github.com/nebius/slurm) and uses an
 immutable release of the form `slurm-<major>-<minor>-<micro>-nebius-<N>`.
 
-Ubuntu 24.04 packages are built for both sources. Ubuntu 26.04 packages are built
-only for `26.05.6-nebius-1`, using
+Ubuntu 24.04 packages use
+`cr.nebius.cloud/ml-containers/training:13.4.3-ubuntu24.04-20261215091510`.
+Ubuntu 26.04 packages use
 `cr.nebius.cloud/ml-containers/training:13.5.0-ubuntu26.04-20261127105648`.
 Both distributions are built for amd64 and arm64.
 
-Every source uses distinct artifact names and GitHub release tags. Debian package
-versions come from the source archive's `debian/changelog`; the packaging workflow
-does not rewrite source metadata. The Nebius source archive records its Debian
-version, such as `<major>.<minor>.<micro>-nebius-<N>`, directly.
+Slurm source and Debian package versions are separate. The source archive stays
+at `26.05.6-nebius-1`; `source.package_version` in both workflow matrices is
+`26.05.6-nebius-1+build1`. Before building, the Dockerfile adds a changelog entry
+with that package version. Artifact names and GitHub release tags include it.
+Increment `+buildN` explicitly when changing the build environment or packaging;
+rerunning a workflow does not increment it. Existing release assets are never
+overwritten.
+
+For TeamCity, set `SLURM_VERSION=26.05.6-nebius-1+build1` when using the release
+download scripts: the tag is
+`slurm-packages-ubuntu${UBUNTU_VERSION}-${SLURM_VERSION}`. This is the package
+version used to select the release, not the source archive version.
+Update Pyxis's `apt_version` to the same full package version after a revision
+bump. Its Slurm source version remains unchanged.
 
 The Pyxis workflow builds the SPANK plugin against every supported Slurm
 development package. Ubuntu 24.04 builds cover all listed Slurm versions;

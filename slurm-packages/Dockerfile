@@ -3,6 +3,7 @@ ARG BASE_IMAGE
 FROM $BASE_IMAGE
 
 ARG SLURM_VERSION
+ARG SLURM_PACKAGE_VERSION
 ARG LD_LIBRARY_PATH
 ARG SLURM_SOURCE_URL=
 
@@ -49,6 +50,16 @@ RUN set -eux; \
     tar -xf "${archive}"; \
     rm -f "${archive}"; \
     test -d "slurm-${SLURM_VERSION}"
+
+# Keep the source release unchanged; version all binary packages via changelog.
+RUN set -eu; \
+    cd /usr/src/slurm-${SLURM_VERSION}; \
+    test -n "${SLURM_PACKAGE_VERSION}"; \
+    source_version=$(dpkg-parsechangelog -S Version); \
+    dpkg --compare-versions "${SLURM_PACKAGE_VERSION}" gt "${source_version}"; \
+    dch --maintmaint --newversion "${SLURM_PACKAGE_VERSION}" --distribution stable \
+        "Rebuild ${SLURM_VERSION} with updated packaging/build environment."; \
+    test "$(dpkg-parsechangelog -S Version)" = "${SLURM_PACKAGE_VERSION}"
 
 # Build deb packages for Slurm
 RUN cd /usr/src/slurm-${SLURM_VERSION} && \

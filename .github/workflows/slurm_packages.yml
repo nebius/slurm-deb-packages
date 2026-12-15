@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.source.name }} / ${{ matrix.distribution }} / ${{ matrix.platform }}
+    name: Build ${{ matrix.source.package_version }} / ${{ matrix.distribution }} / ${{ matrix.platform }}
     permissions:
       contents: read
     runs-on: ${{ matrix.runner }}
@@ -17,9 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         source:
-          - name: 25.11.8
-            version: 25.11.8
           - name: 26.05.6-nebius-1
+            package_version: 26.05.6-nebius-1+build2
             version: 26.05.6-nebius-1
             source_url: https://github.com/nebius/slurm/releases/download/slurm-26-05-6-nebius-1/slurm-26.05.6-nebius-1.tar.gz
         distribution:
@@ -28,14 +27,9 @@ jobs:
         platform:
           - linux/amd64
           - linux/arm64
-        exclude:
-          - source:
-              name: 25.11.8
-              version: 25.11.8
-            distribution: ubuntu26.04
         include:
           - distribution: ubuntu24.04
-            base_image: cr.nebius.cloud/ml-containers/training:13.0.3-ubuntu24.04-20261127105648
+            base_image: cr.nebius.cloud/ml-containers/training:13.4.3-ubuntu24.04-20261215091510
           - distribution: ubuntu26.04
             base_image: cr.nebius.cloud/ml-containers/training:13.5.0-ubuntu26.04-20261127105648
           - platform: linux/amd64
@@ -65,6 +59,7 @@ jobs:
           load: true
           build-args: |
             SLURM_VERSION=${{ matrix.source.version }}
+            SLURM_PACKAGE_VERSION=${{ matrix.source.package_version }}
             SLURM_SOURCE_URL=${{ matrix.source.source_url }}
             LD_LIBRARY_PATH=${{ matrix.ld_library_path }}
             BASE_IMAGE=${{ matrix.base_image }}
@@ -84,7 +79,7 @@ jobs:
       - name: Upload DEB packages as artifact
         uses: actions/upload-artifact@v7
         with:
-          name: debs-${{ matrix.distribution }}-${{ matrix.source.name }}-${{ env.PLATFORM_SAFE }}
+          name: debs-${{ matrix.distribution }}-${{ matrix.source.package_version }}-${{ env.PLATFORM_SAFE }}
           path: slurm_packages_output/debs/*.deb
           if-no-files-found: error
           retention-days: 7
@@ -94,7 +89,7 @@ jobs:
 
 
   release:
-    name: Release ${{ matrix.source.name }} / ${{ matrix.distribution }}
+    name: Release ${{ matrix.source.package_version }} / ${{ matrix.distribution }}
     needs: [build]
     runs-on: ubuntu-26.04
     permissions:
@@ -104,21 +99,15 @@ jobs:
       fail-fast: false
       matrix:
         source:
-          - name: 25.11.8
-            source_ref: SchedMD/slurm@slurm-25-11-8-1
           - name: 26.05.6-nebius-1
+            package_version: 26.05.6-nebius-1+build2
             source_ref: nebius/slurm@slurm-26-05-6-nebius-1
         distribution:
           - ubuntu24.04
           - ubuntu26.04
-        exclude:
-          - source:
-              name: 25.11.8
-              source_ref: SchedMD/slurm@slurm-25-11-8-1
-            distribution: ubuntu26.04
 
     concurrency:
-      group: release-slurm-packages-${{ matrix.distribution }}-${{ matrix.source.name }}
+      group: release-slurm-packages-${{ matrix.distribution }}-${{ matrix.source.package_version }}
       cancel-in-progress: false
 
     steps:
@@ -126,7 +115,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: artifacts
-          pattern: debs-${{ matrix.distribution }}-${{ matrix.source.name }}-*
+          pattern: debs-${{ matrix.distribution }}-${{ matrix.source.package_version }}-*
           merge-multiple: true
 
       - name: Show downloaded packages
@@ -138,10 +127,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           overwrite_files: false
-          tag_name: slurm-packages-${{ matrix.distribution }}-${{ matrix.source.name }}
-          name: Slurm packages ${{ matrix.source.name }} for ${{ matrix.distribution }}
+          tag_name: slurm-packages-${{ matrix.distribution }}-${{ matrix.source.package_version }}
+          name: Slurm packages ${{ matrix.source.package_version }} for ${{ matrix.distribution }}
           body: |
             Source: `${{ matrix.source.source_ref }}`
+            Debian package version: `${{ matrix.source.package_version }}`
 
             Packages are built for both amd64 and arm64.
           draft: false
