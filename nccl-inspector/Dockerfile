@@ -14,7 +14,6 @@ RUN echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | tee /etc/apt/s
 
 ARG NCCL_REPO_OWNER
 ARG NCCL_VERSION
-ARG NCCL_VERSION_MAJOR
 ARG NCCL_VERSION_RELEASE
 ARG NCCL_CUDA_VERSION
 ARG NCCL_PATH_TO_INSPECTOR
