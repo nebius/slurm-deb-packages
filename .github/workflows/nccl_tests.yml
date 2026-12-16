@@ -24,10 +24,10 @@ jobs:
           - ubuntu26.04
         include:
           - distribution: ubuntu24.04
-            base_image: cr.nebius.cloud/ml-containers/training:13.0.3-ubuntu24.04-20261127105648
-            cuda_version: 13.0.3
-            nccl_tests_version: 2.20.0
-            openmpi_version: 4.1.9a1
+            base_image: cr.nebius.cloud/ml-containers/training:13.4.3-ubuntu24.04-20261215091510
+            cuda_version: 13.4.3
+            nccl_tests_version: 2.22.0
+            openmpi_version: "5.0.10rc2.2608140153"
           - distribution: ubuntu26.04
             base_image: cr.nebius.cloud/ml-containers/training:13.5.0-ubuntu26.04-20261127105648
             cuda_version: 13.5.0
@@ -102,8 +102,8 @@ jobs:
       matrix:
         include:
           - distribution: ubuntu24.04
-            nccl_tests_version: 2.20.0
-            cuda_version: 13.0.3
+            nccl_tests_version: 2.22.0
+            cuda_version: 13.4.3
           - distribution: ubuntu26.04
             nccl_tests_version: 2.22.0
             cuda_version: 13.5.0
