@@ -17,10 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         slurm:
-          - version: 25.11.8
-            apt_version: 25.11.8-1
-          - version: 26.05.6-nebius-1
-            apt_version: 26.05.6-nebius-1+build1
+          - version: 26.05.6-nebius-1+build2
+            apt_version: 26.05.6-nebius-1+build2
+            image_tag: 26.05.6-nebius-1-build2
         enroot:
           - version: 4.2.1
         pyxis:
@@ -31,16 +30,11 @@ jobs:
         platform:
           - linux/amd64
           - linux/arm64
-        exclude:
-          - slurm:
-              version: 25.11.8
-              apt_version: 25.11.8-1
-            distribution: ubuntu26.04
         include:
           - distribution: ubuntu24.04
-            base_image: cr.nebius.cloud/ml-containers/neubuntu:noble-20261127151004
+            base_image: cr.nebius.cloud/ml-containers/neubuntu:noble-20261217100820
           - distribution: ubuntu26.04
-            base_image: cr.nebius.cloud/ml-containers/neubuntu:resolute-20261127151004
+            base_image: cr.nebius.cloud/ml-containers/neubuntu:resolute-20261217100820
           - platform: linux/amd64
             runner: ubuntu-24.04
           - platform: linux/arm64
@@ -58,7 +52,7 @@ jobs:
         with:
           file: pyxis/Dockerfile
           push: false
-          tags: pyxis_builder:slurm_${{ matrix.slurm.version }}_enroot_${{ matrix.enroot.version }}_pyxis_${{ matrix.pyxis.version }}_${{ matrix.distribution }}
+          tags: pyxis_builder:slurm_${{ matrix.slurm.image_tag }}_enroot_${{ matrix.enroot.version }}_pyxis_${{ matrix.pyxis.version }}_${{ matrix.distribution }}
           platforms: ${{ matrix.platform }}
           load: true
           build-args: |
@@ -73,7 +67,7 @@ jobs:
 
       - name: Run Docker container and copy files
         run: |
-          container_id=$(docker create pyxis_builder:slurm_${{ matrix.slurm.version }}_enroot_${{ matrix.enroot.version }}_pyxis_${{ matrix.pyxis.version }}_${{ matrix.distribution }})
+          container_id=$(docker create pyxis_builder:slurm_${{ matrix.slurm.image_tag }}_enroot_${{ matrix.enroot.version }}_pyxis_${{ matrix.pyxis.version }}_${{ matrix.distribution }})
           docker start $container_id
           docker cp $container_id:/usr/src/debs/. ./pyxis_build_output/debs/
           docker stop $container_id
@@ -105,10 +99,9 @@ jobs:
       fail-fast: false
       matrix:
         slurm:
-          - version: 25.11.8
-            apt_version: 25.11.8-1
-          - version: 26.05.6-nebius-1
-            apt_version: 26.05.6-nebius-1+build1
+          - version: 26.05.6-nebius-1+build2
+            apt_version: 26.05.6-nebius-1+build2
+            image_tag: 26.05.6-nebius-1-build2
         enroot:
           - version: 4.2.1
         pyxis:
@@ -116,11 +109,6 @@ jobs:
         distribution:
           - ubuntu24.04
           - ubuntu26.04
-        exclude:
-          - slurm:
-              version: 25.11.8
-              apt_version: 25.11.8-1
-            distribution: ubuntu26.04
 
     concurrency:
       group: release-pyxis-${{ matrix.pyxis.version }}-slurm-${{ matrix.slurm.version }}-enroot-${{ matrix.enroot.version }}-${{ matrix.distribution }}

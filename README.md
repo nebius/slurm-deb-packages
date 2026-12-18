@@ -32,8 +32,10 @@ Update Pyxis's `apt_version` to the same full package version after a revision
 bump. Its Slurm source version remains unchanged.
 
 The Pyxis workflow builds the SPANK plugin against every supported Slurm
-development package. Ubuntu 24.04 builds cover all listed Slurm versions;
-Ubuntu 26.04 builds cover only `26.05.6-nebius-1`. Both build for amd64 and arm64.
+development package. Both Ubuntu 24.04 and Ubuntu 26.04 currently build against
+`26.05.6-nebius-1+build2`, for amd64 and arm64. The full Slurm package version
+is included in the Pyxis package version and release tag. The matrix uses a
+separate `image_tag` with `-build2` because Docker tags cannot contain `+`.
 Add each Nebius Slurm release to the Pyxis matrix as well,
 using its exact Debian version. Other ancillary
 packages built in this repository do not compile or link against Slurm.
