@@ -1,4 +1,4 @@
-name: Build cuda samples binaries
+name: Build CUDA Samples
 
 on:
   workflow_dispatch:
@@ -6,38 +6,31 @@ on:
 permissions:
   contents: read
 
+env:
+  CUDA_SAMPLES_VERSION_RELEASE: '1'
+
 jobs:
   build:
-    name: Build CUDA samples ${{ matrix.cuda_samples_tag }} / ${{ matrix.distribution }} / ${{ matrix.platform }}
-    permissions:
-      contents: write  # for softprops/action-gh-release to create GitHub release
+    name: Build CUDA Samples ${{ matrix.target.samples }} / ${{ matrix.target.distribution }} / ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-
     strategy:
       fail-fast: false
       matrix:
-        platform:
-          - linux/amd64
-          - linux/arm64
-        distribution:
-          - ubuntu24.04
-          - ubuntu26.04
-        include:
+        target: &targets
           - distribution: ubuntu24.04
+            samples: '13.4'
+            cuda: '13.4.3'
             base_image: cr.nebius.cloud/ml-containers/cuda:13.4.3-ubuntu24.04-20261211140730
-            cuda_version: 13.4.3
-            cuda_samples_tag: v13.4
           - distribution: ubuntu26.04
+            samples: '13.5'
+            cuda: '13.5.0'
             base_image: cr.nebius.cloud/ml-containers/cuda:13.5.0-ubuntu26.04-20261211140730
-            cuda_version: 13.5.0
-            cuda_samples_tag: v13.5
-          - platform: linux/amd64
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
             runner: ubuntu-24.04
-            arch: x86_64
-          - platform: linux/arm64
+          - arch: arm64
             runner: ubuntu-24.04-arm
-            arch: aarch64
-
 
     steps:
       - name: Checkout repository
@@ -46,49 +39,68 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
 
-      - name: Build docker images
+      - name: Build DEB package and binary archive
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
+          context: .
           file: cuda-samples/Dockerfile
-          push: false
-          tags: cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }}
-          platforms: ${{ matrix.platform }}
-          load: true
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=artifacts
           build-args: |
-            BASE_IMAGE=${{ matrix.base_image }}
-            ARCH=${{ matrix.arch }}
-            CUDA_SAMPLES_TAG=${{ matrix.cuda_samples_tag }}
+            BASE_IMAGE=${{ matrix.target.base_image }}
+            CUDA_SAMPLES_VERSION=${{ matrix.target.samples }}
+            CUDA_VERSION=${{ matrix.target.cuda }}
+            CUDA_SAMPLES_VERSION_RELEASE=${{ env.CUDA_SAMPLES_VERSION_RELEASE }}
 
-      - name: Create cuda_samples_build_output directory
-        run: mkdir -p cuda_samples_build_output
-
-      - name: Run Docker container and copy files
-        run: |
-          echo "Creating container for image: cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }}"
-          container_id=$(docker create cuda_samples_builder:${{ matrix.cuda_version }}_${{ matrix.distribution }})
-          
-          docker start $container_id
-          
-          echo "Copying /usr/src/cuda-samples-${ARCH}.tar.gz"
-          docker cp "$container_id:/usr/src/cuda-samples-${ARCH}.tar.gz" ./cuda_samples_build_output/
-          
-          docker stop $container_id
-          docker rm $container_id
+      - name: Verify DEB metadata, binaries and licenses
         env:
+          VERSION: ${{ matrix.target.samples }}+cuda${{ matrix.target.cuda }}-${{ env.CUDA_SAMPLES_VERSION_RELEASE }}
           ARCH: ${{ matrix.arch }}
+        run: |
+          deb="artifacts/cuda-samples_${VERSION}_${ARCH}.deb"
+          test "$(dpkg-deb -f "$deb" Package)" = cuda-samples
+          test "$(dpkg-deb -f "$deb" Version)" = "$VERSION"
+          test "$(dpkg-deb -f "$deb" Architecture)" = "$ARCH"
+          dpkg-deb -x "$deb" extracted
+          copyright=extracted/usr/share/doc/cuda-samples/copyright
+          test -s "$copyright"
+          tar -xOzf artifacts/*.tar.gz cuda-samples/LICENSE | cmp - "$copyright"
+          binaries=(deviceQuery simpleMultiGPU vectorAdd)
+          if [[ "$ARCH" == amd64 ]]; then binaries+=(simpleP2P); fi
+          for bin in "${binaries[@]}"; do
+            test "$(stat -c %a "extracted/usr/bin/$bin")" = 755
+          done
 
-      - name: Create GitHub Release and Upload cuda samples
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cuda-samples-${{ matrix.target.distribution }}-${{ matrix.arch }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release CUDA Samples ${{ matrix.target.samples }} / ${{ matrix.target.distribution }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        target: *targets
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cuda-samples-${{ matrix.target.distribution }}-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           overwrite_files: false
-          tag_name: cuda_samples_${{ matrix.cuda_version }}_${{ matrix.distribution }}
-          name: Cuda samples for cuda ${{ matrix.cuda_version }} and ${{ matrix.distribution }}
-          draft: false
-          prerelease: false
+          tag_name: cuda-samples-${{ matrix.target.samples }}-cuda-${{ matrix.target.cuda }}-${{ matrix.target.distribution }}-${{ env.CUDA_SAMPLES_VERSION_RELEASE }}
+          name: CUDA Samples ${{ matrix.target.samples }}+cuda${{ matrix.target.cuda }}-${{ env.CUDA_SAMPLES_VERSION_RELEASE }} for ${{ matrix.target.distribution }}
+          fail_on_unmatched_files: true
           files: |
-            cuda_samples_build_output/cuda-samples-${{ matrix.arch }}.tar.gz
-
-      - name: Cleanup
-        run: rm -rf cuda_samples_build_output/*.tar.gz
+            artifacts/*.deb
+            artifacts/*.tar.gz
