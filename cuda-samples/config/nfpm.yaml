@@ -1,0 +1,20 @@
+name: cuda-samples
+arch: ${TARGETARCH}
+platform: linux
+version: ${CUDA_SAMPLES_VERSION}+cuda${CUDA_VERSION}
+version_schema: none
+release: ${CUDA_SAMPLES_VERSION_RELEASE}
+section: utils
+vendor: Nebius
+maintainer: Pavel Sofronii <pavel.sofrony@nebius.com>
+description: Selected NVIDIA CUDA sample programs for GPU diagnostics and testing.
+homepage: https://github.com/NVIDIA/cuda-samples
+license: BSD-3-Clause
+
+contents:
+  - src: cuda-samples/*
+    dst: /usr/bin/
+    file_info:
+      mode: 0755
+  - src: /tmp/cuda-samples/LICENSE
+    dst: /usr/share/doc/cuda-samples/copyright
