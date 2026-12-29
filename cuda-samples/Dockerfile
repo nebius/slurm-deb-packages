@@ -36,7 +36,8 @@ RUN set -eu; \
 
 WORKDIR /usr/src
 RUN mkdir /artifacts && \
-    tar -czf "/artifacts/cuda-samples-$(uname -m).tar.gz" cuda-samples
+    tar -czf "/artifacts/cuda-samples-$(uname -m).tar.gz" \
+        cuda-samples -C /tmp cuda-samples/LICENSE
 
 ARG CUDA_VERSION
 ARG CUDA_SAMPLES_VERSION_RELEASE=1

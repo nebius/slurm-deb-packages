@@ -52,7 +52,7 @@ jobs:
             CUDA_VERSION=${{ matrix.target.cuda }}
             CUDA_SAMPLES_VERSION_RELEASE=${{ env.CUDA_SAMPLES_VERSION_RELEASE }}
 
-      - name: Verify DEB metadata and binaries
+      - name: Verify DEB metadata, binaries and licenses
         env:
           VERSION: ${{ matrix.target.samples }}+cuda${{ matrix.target.cuda }}-${{ env.CUDA_SAMPLES_VERSION_RELEASE }}
           ARCH: ${{ matrix.arch }}
@@ -62,6 +62,9 @@ jobs:
           test "$(dpkg-deb -f "$deb" Version)" = "$VERSION"
           test "$(dpkg-deb -f "$deb" Architecture)" = "$ARCH"
           dpkg-deb -x "$deb" extracted
+          copyright=extracted/usr/share/doc/cuda-samples/copyright
+          test -s "$copyright"
+          tar -xOzf artifacts/*.tar.gz cuda-samples/LICENSE | cmp - "$copyright"
           binaries=(deviceQuery simpleMultiGPU vectorAdd)
           if [[ "$ARCH" == amd64 ]]; then binaries+=(simpleP2P); fi
           for bin in "${binaries[@]}"; do
